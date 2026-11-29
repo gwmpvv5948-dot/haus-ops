@@ -12,7 +12,7 @@
     {"name":"Arbeitszimmer","areas":["Arbeitszimmer"]},
     {"name":"Carla","areas":["Carla"]},
     {"name":"Alwin","areas":["Alwin"],"temperature":"climate.alwin_thermostat_mqtt"},
-    {"name":"Bad","areas":["Bad","Badezimmer"],"temperature":"sensor.bd_temp"}
+    {"name":"Bad","areas":["Bad","Badezimmer"],"temperature":"sensor.bd_temp","humidity":"sensor.bd_luftfeuchte"}
   ],
   "indoor": {},
   "outdoor": "",

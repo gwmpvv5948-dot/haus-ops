@@ -10,8 +10,13 @@ const metrics = {
   voc: {label:'VOC-Index', unit:'', device:''},
 };
 const keys = Object.keys(metrics);
-const roomMetricLabels = {co2:'CO₂',pm25:'PM2.5',pm10:'PM10',voc:'VOC'};
-const roomPools = room => Object.fromEntries(keys.map(key=>[key,[room.readings[key]].filter(Boolean)]));
+const roomMetricLabels = {co2:'CO₂',pm25:'PM2.5',pm10:'PM10',voc:'VOC',humidity:'Feuchte'};
+const bathroomHumidityLimits = [60,70,75,80,90,100];
+const roomPools = room => {
+  const pools=Object.fromEntries(keys.map(key=>[key,[room.readings[key]].filter(Boolean)]));
+  if (normalized(room.name)==='bad' && room.humidity) pools.humidity=[room.humidity];
+  return pools;
+};
 const highestReading = readings => readings.reduce((highest,reading)=>
   reading.index!=null && (!highest || reading.index>highest.index) ? reading : highest,undefined);
 export const airRoomFields = [
@@ -30,6 +35,10 @@ const fmt = new Intl.NumberFormat('de-DE',{maximumFractionDigits:1});
 const num = value => Number.isFinite(value) ? fmt.format(value) : '—';
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const numeric = value => value != null && String(value).trim() && Number.isFinite(Number(value)) ? Number(value) : null;
+function readingIndex(key,value,thresholds) {
+  if (key==='humidity') return value>100 ? null : airIndex(value,bathroomHumidityLimits);
+  return airIndex(value,thresholds[key]);
+}
 const stage = value => Math.min(4,Math.max(0,Math.ceil(value / 50) - 1));
 const color = value => value == null ? '#333039' : colors[stage(value)];
 const status = value => value == null ? 'Keine Messdaten' : stages[stage(value)];
@@ -92,7 +101,7 @@ function temperature(state) {
   return unit(state)==='°f' ? (value-32)*5/9 : unit(state)==='k' ? value-273.15 : value;
 }
 
-const configUrl = new URL('./air-quality-config.json?v=1.6.71',import.meta.url);
+const configUrl = new URL('./air-quality-config.json?v=1.6.88',import.meta.url);
 const txt = (x,y,label,size=16,fill=peach,anchor='start') =>
   `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" text-anchor="${anchor}">${escape(label).replace(/(?:µg|g)\/m³/g,unit=>`<tspan class="air-unit">${unit}</tspan>`)}</text>`;
 const rect = (x,y,w,h,fill,rx=0,attrs='') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" rx="${rx}" ${attrs}/>`;
@@ -115,7 +124,7 @@ function ring(value, lead, demo) {
     ${value==null?'':`<circle cx="${178+141*Math.cos((150+value*.96)*Math.PI/180)}" cy="${251+141*Math.sin((150+value*.96)*Math.PI/180)}" r="5" fill="${white}"/>`}
     ${txt(178,265,value==null?'—':Math.round(value),87,white,'middle')}
     ${txt(178,308,status(value),value==null?25:37,value==null?pink:tint,'middle')}
-    ${txt(178,334,lead?'Leitschadstoff · '+metrics[lead].label:demo?'Demo':'CO₂ · PM2.5 · PM10 · VOC',13,pink,'middle')}
+    ${txt(178,334,lead==='humidity'?'Relative Luftfeuchte':lead?'Leitschadstoff · '+metrics[lead].label:demo?'Demo':'CO₂ · PM2.5 · PM10 · VOC',13,pink,'middle')}
     ${stages.map((word,i)=>rect(i*71,408,68,25,'#131117',4,i===stage(value)&&value!=null?`stroke="${colors[i]}"`:'')+rect(i*71+5,417,7,7,colors[i],1)+txt(i*71+16,425,word,11)).join('')}</g>`;
 }
 
@@ -148,11 +157,12 @@ function linePlot(points, cliff, min, max, indexMode, events) {
   };
   points.forEach((value,i)=> { if (value==null) finish(); else run.push(chartX(i)+','+chartY(value)); });
   finish();
-  const steps = Array.from({length:5},(_,i)=>min+(max-min)*i/4);
+  const bands = indexMode ? colors.length : 4;
+  const steps = Array.from({length:bands+1},(_,i)=>min+(max-min)*i/bands);
   return `<defs><linearGradient id="air-chart" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${bottom}" y2="${y}">
-    ${colors.map((fill,i)=>`<stop offset="${Math.min(1,i/4)}" stop-color="${fill}"/><stop offset="${Math.min(1,(i+1)/4)}" stop-color="${fill}"/>`).join('')}
+    ${colors.map((fill,i)=>`<stop offset="${i/colors.length}" stop-color="${fill}"/><stop offset="${(i+1)/colors.length}" stop-color="${fill}"/>`).join('')}
     </linearGradient></defs>
-    ${steps.map((value,i)=> (indexMode&&i<4?rect(x,chartY(steps[i+1]),w,h/4,colors[i],0,'opacity=".08"'):'')+
+    ${steps.map((value,i)=> (indexMode&&i<bands?rect(x,chartY(steps[i+1]),w,h/bands,colors[i],0,'opacity=".08"'):'')+
       `<path d="M${x} ${chartY(value)}h${w}" stroke="#39343c" stroke-dasharray="3 4"/>`+txt(x-7,chartY(value)+4,num(value),11,pink,'end')).join('')}
     <path d="${area}" fill="${indexMode?'url(#air-chart)':blue}" opacity=".22"/>
     <path d="${line}" stroke="${indexMode?'url(#air-chart)':blue}" stroke-width="2.4" fill="none"/>
@@ -341,10 +351,10 @@ export class AirQualityPanel {
   }
 
   leadReading(pools, thresholds) {
-    return keys.map(key=>{
+    return Object.keys(pools).map(key=>{
       const sources=pools[key].filter(source=>source.value!=null);
       const source=sources.reduce((highest,item)=>!highest || item.value>highest.value ? item : highest,undefined) ?? pools[key][0];
-      return {key,source,index:airIndex(source?.value,thresholds[key])};
+      return {key,source,index:readingIndex(key,source?.value,thresholds)};
     });
   }
 
@@ -363,7 +373,6 @@ export class AirQualityPanel {
     const demo=this.panel.demo, now=Date.now(), thresholds=config.thresholds;
     const selected=rooms.find(room=>room.name===this.selected);
     const pools=selected?roomPools(selected):aggregate;
-    const indexOf=(key,v)=>airIndex(v,thresholds[key]);
     const readings=this.leadReading(pools,thresholds);
     const lead=highestReading(readings);
     const eventSources=(Array.isArray(config.events)?config.events:[]).filter(event=>event?.entity && this.panel.ha?.states?.[event.entity]);
@@ -372,7 +381,7 @@ export class AirQualityPanel {
     const ids=[...new Set([...Object.values(aggregate).flat(),...rooms.flatMap(r=>[...Object.values(r.readings),r.humidity,r.temperature]),absolute,dew]
       .filter(Boolean).map(source=>source.id))].sort();
     this.refresh(ids,eventSources);
-    const indexMode=demo || keys.some(key=>pools[key].length>0);
+    const indexMode=demo || Object.values(pools).some(sources=>sources.length>0);
     const environment=preferred((selected?[selected.humidity,selected.temperature]:[absolute,dew]).filter(Boolean));
     const environmentLabel=environment && environment===absolute?'Absolute Feuchte':environment===dew?'Taupunkt':environment===selected?.humidity?'Relative Feuchte':'Temperatur';
     const environmentUnit=environment && environment===absolute?'g/m³':environment===selected?.humidity?'%':'°C';
@@ -384,7 +393,7 @@ export class AirQualityPanel {
         return 27+wave+(h>=3&&h<=6?52:0)+(h===18?87:0)+(selected?rooms.indexOf(selected)*3:0);
       }
       if(!indexMode)return store[environment?.id]?.get(time)??null;
-      const available=keys.flatMap(key=>pools[key].map(source=>indexOf(key,store[source.id]?.get(time))))
+      const available=Object.entries(pools).flatMap(([key,sources])=>sources.map(source=>readingIndex(key,store[source.id]?.get(time),thresholds)))
         .filter(Number.isFinite);
       return available.length?Math.max(...available):null;
     };
@@ -392,7 +401,7 @@ export class AirQualityPanel {
     const points=Array.from({length:97},(_,i)=>at(recent,start+i*quarter));
     const days=matrix(now,time=>at(week,time));
     const observed=[...points,...days.flatMap(day=>day.cells.map(cell=>cell.value))].filter(Number.isFinite);
-    const min=indexMode||!observed.length?0:Math.floor(Math.min(...observed)-1), max=indexMode?200:observed.length?Math.ceil(Math.max(...observed)+1):100;
+    const min=indexMode||!observed.length?0:Math.floor(Math.min(...observed)-1), max=indexMode?250:observed.length?Math.ceil(Math.max(...observed)+1):100;
     const events=eventSources.flatMap(source=>(this.history?.events?.[source.entity]??[]).flatMap((entry,i,entries)=>{
       const time=Date.parse(entry.last_changed??entry.last_updated);
       const index=Math.round((time-start)/quarter);
@@ -416,13 +425,14 @@ export class AirQualityPanel {
     const roomRows=showingRooms.map((room,i)=>{
       const roomLead=highestReading(this.leadReading(roomPools(room),thresholds));
       const index=roomLead?.index, y=96+i*42, active=room===selected;
-      const climate=[
-        (room.temperature?.value!=null ? num(room.temperature.value) : '—')+' °C',
-        (room.humidity?.value!=null ? num(room.humidity.value) : '—')+' %',
-      ].join(' · ');
-      const pollutant=roomLead ? `${roomMetricLabels[roomLead.key]} ${num(roomLead.source.value)} · ${status(index)}` : '';
-      const summary=pollutant || climate;
-      const detail=pollutant ? climate : '';
+      const temperatureText=(room.temperature?.value!=null ? num(room.temperature.value) : '—')+' °C';
+      const humidityText=(room.humidity?.value!=null ? num(room.humidity.value) : '—')+' %';
+      const climate=temperatureText+' · '+humidityText;
+      const humidityLeads=roomLead?.key==='humidity';
+      const summary=roomLead
+        ? `${roomMetricLabels[roomLead.key]} ${humidityLeads ? humidityText : num(roomLead.source.value)} · ${status(index)}`
+        : climate;
+      const detail=humidityLeads ? temperatureText : roomLead ? climate : '';
       const baseline=y+(detail?17:26);
       const label=[room.name,summary,detail].filter(Boolean).join(' · ');
       const sources=[roomLead?.source,room.temperature,room.humidity]
@@ -430,7 +440,7 @@ export class AirQualityPanel {
       const ink=index==null?white:'#000';
       return action(room.name,
         rect(728,y,326,40,index==null?'#24202b':color(index),19,'data-air-background '+(active?`stroke="${white}" stroke-width="2" `:'')+(index>50?'class="air-room-warn"':''))+
-        `<g data-air-content="room"><title>${escape([label,...sources].join(' · '))}</title>`+
+        `<g data-air-content="room"><title>${escape([label,...new Set(sources)].join(' · '))}</title>`+
         txt(741,y+26,room.name,15,index==null?pink:'#000')+txt(1041,baseline,summary,13,ink,'end')+
         (detail?txt(1041,y+33,detail,13,ink,'end'):'')+'</g>',label,active);
     }).join('');
@@ -440,7 +450,7 @@ export class AirQualityPanel {
       <g data-air-content="heading">${txt(0,43,'Luftqualität · Innen',34,'#ff9966')}${txt(1054,42,subtitle,15,pink,'end')}
       ${head(0,64,352,'Gesamtindex · Innen')}${head(378,64,329,'Schadstoffe · Aktuell')}${head(728,64,326,'Räume · Luftqualität / Klima')}</g>
       ${ring(lead?.index,lead?.key,demo)}
-      <g data-air-content="readings">${readings.map(({key,source},i)=>particleRow(key,120+i*82,source,thresholds[key],rangeFor(source?.id))).join('')}</g>
+      <g data-air-content="readings">${readings.filter(({key})=>key!=='humidity').map(({key,source},i)=>particleRow(key,120+i*82,source,thresholds[key],rangeFor(source?.id))).join('')}</g>
       <g data-air-rooms>${roomRows}</g>
       <g data-air-content="details">
       <g><title>${escape(demo?'Beispielwert · US‑EPA':outdoorId ? outdoorId+(epa?' · US‑EPA':' · Europäischer AQI') : 'Außen-AQI nicht zugeordnet')}</title>

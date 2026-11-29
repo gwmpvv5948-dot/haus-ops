@@ -92,6 +92,21 @@ test('bathroom row uses the leading pollutant and its status color',()=>{
   assert.match(row(),/fill="#ffcc33"/);
 });
 
+test('bathroom humidity can lead the room index and its history',()=>{
+  const humidity='sensor.bd_luftfeuchte';
+  const panel=fixture({[humidity]:entity(humidity,84,'humidity','%')});
+  const now=Math.floor(Date.now()/900000)*900000;
+  panel.history={recent:{[humidity]:[{start:now,mean:84}]}};
+  const overview=panel.view();
+  assert.match(overview,/<g data-air-action="Bad"[^]*?Feuchte 84 % · Schlecht[^]*?fill="#e4685c"/);
+  assert.match(overview,/Keine Messdaten/);
+  panel.selected='Bad';
+  assert.match(panel.view(),/Relative Luftfeuchte/);
+  assert.equal(panel.chart.points.at(-1),170);
+  panel.panel.ha.states[humidity].state='101';
+  assert.match(panel.view(),/Keine Messdaten/);
+});
+
 test('saved room sensor overrides take precedence and clearing them restores YAML assignments',()=>{
   const kitchen = 'sensor.ku_temp';
   const manual = 'sensor.kitchen_temperature_manual';
