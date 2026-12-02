@@ -125,7 +125,9 @@ test('critical warning uses the aggregate, ignores the room filter and clears at
   const panel=fixture({[id]:entity(id,2100,'carbon_dioxide','ppm')});
   panel.panel.config={air_quality:{indoor:{co2:id}}};
   panel.selected='Küche';
-  assert.equal(panel.criticalWarning(),'Luftqualität kritisch · CO₂');
+  assert.equal(panel.criticalWarning(),'Luftqualität kritisch · sensor.living_co2 · CO₂ 2.100 ppm');
+  panel.panel.config.air_quality.roomSensors={'Wohn- & Esszimmer':{co2:id}};
+  assert.equal(panel.criticalWarning(),'Luftqualität kritisch · Wohn- & Esszimmer · CO₂ 2.100 ppm');
   panel.panel.demo=true;
   assert.equal(panel.criticalWarning(),null);
   panel.panel.demo=false;

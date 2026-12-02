@@ -1,4 +1,4 @@
-import {AirQualityPanel,airQualityPageIndex,airRoomFields,matchesAirRoomField} from './air-quality-panel.js?v=1.6.88';
+import {AirQualityPanel,airQualityPageIndex,airRoomFields,matchesAirRoomField} from './air-quality-panel.js?v=1.6.89';
 import {VehiclePanel,vehicleFields,vehiclePageIndex} from './vehicle-panel.js?v=1.6.63&r=3';
 import {validateVehicleBlueprint} from './vehicle-model.js?v=1.6.63&r=2';
 import {VentilationPanel,ventilationFields,ventilationCharacteristics,validateVentilationCharacteristics} from './ventilation-panel.js?v=1.6.82';
@@ -22,6 +22,19 @@ const antonio = new FontFace('Antonio', `url("${new URL('./Antonio.ttf', import.
 document.fonts.add(antonio);
 
 const airQualityWarningId = 'haus_ops.luftqualitaet';
+const yellowContactNames = {
+  'alert.fenster1_carla_gelb': ['Carla','Fenster 1'],
+  'alert.fenster2_carla_gelb': ['Carla','Fenster 2'],
+  'alert.fenster1_alwin_gelb': ['Alwin','Fenster 1'],
+  'alert.fenster2_alwin_gelb': ['Alwin','Fenster 2'],
+  'alert.fenster_arbeitszimmer_gelb': ['Arbeitszimmer','Fenster'],
+  'alert.fenster_kueche_gelb': ['Küche','Fenster'],
+  'alert.wz_tuer_gelb': ['Wohnzimmer','Terrassentür'],
+  'alert.haustuer_gelb': ['Haustür'],
+  'alert.haustuer_nacht_gelb': ['Haustür'],
+  'alert.garagentuer_nacht_gelb': ['Garagentür'],
+  'alert.garagentor_nacht_gelb': ['Garagentor'],
+};
 const energyPageIndex = 6;
 const pvSimulationView = (demo, openedAt) => ({
   status: 'PV-Simulation · Sonne und Schatten',
@@ -292,7 +305,12 @@ class HausOps extends HTMLElement {
       const muted = this.yellowMuted.get(id);
       const status = state.state === 'off' ? 'quittiert'
         : muted?.since === state.last_changed && muted.until > Date.now() ? 'stumm' : 'neu';
-      return [{id,name:state.attributes.friendly_name || id, since:state.last_changed,status}];
+      const title = state.attributes?.friendly_name || id;
+      const normalizedTitle = title.toLocaleLowerCase('de').replace(/fenster\s+(?=\d)/g,'fenster');
+      const missingDetails = (yellowContactNames[id] ?? []).filter(detail=>
+        !normalizedTitle.includes(detail.toLocaleLowerCase('de').replace(/fenster (?=\d)/g,'fenster')));
+      const name = [...missingDetails,title].join(' · ');
+      return [{id,name,since:state.last_changed,status}];
     });
     const name = this.airQuality.criticalWarning();
     if (!name) {

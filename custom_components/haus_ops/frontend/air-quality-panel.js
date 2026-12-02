@@ -361,10 +361,20 @@ export class AirQualityPanel {
   criticalWarning() {
     if (this.panel.demo || !this.panel.ha) return null;
     const config=this.config();
-    const {aggregate}=this.data(config);
-    const lead=this.leadReading(aggregate,config.thresholds)
-      .filter(reading=>reading.index>200).sort((a,b)=>b.index-a.index)[0];
-    return lead ? `Luftqualität kritisch · ${metrics[lead.key].label}` : null;
+    const {aggregate,rooms}=this.data(config);
+    const lead=highestReading(this.leadReading(aggregate,config.thresholds));
+    if (!lead || lead.index<=200) return null;
+    const {key,source}=lead;
+    const roomNames=rooms.filter(room=>room.readings[key]?.id===source.id).map(room=>room.name);
+    const registry=this.panel.circuits.registry;
+    const entity=registry?.entities?.find(entry=>entry.entity_id===source.id);
+    const areaId=entity?.area_id ?? registry?.devices?.find(device=>device.id===entity?.device_id)?.area_id;
+    const area=registry?.areas?.find(entry=>entry.area_id===areaId)?.name;
+    const sensorName=this.panel.ha.states?.[source.id]?.attributes?.friendly_name;
+    const location=roomNames.includes(config.referenceRoom) ? config.referenceRoom :
+      roomNames.join(', ') || area || sensorName || source.id;
+    const {label,unit}=metrics[key];
+    return ['Luftqualität kritisch',location,label+' '+num(source.value)+(unit?' '+unit:'')].join(' · ');
   }
 
   view() {
