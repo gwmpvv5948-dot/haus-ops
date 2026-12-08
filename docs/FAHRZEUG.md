@@ -2,6 +2,12 @@
 
 Die Seite öffnet sich über **Fahrzeug** in der linken Navigation als LCARS-Röntgenansicht mit sichtbarer Seitennavigation. Im unteren Balken führt „Übersicht“ links zurück und „Aufwecken“ steht rechts. Die üblichen HAUS-OPS-Alarme bleiben darüber sichtbar. Neue Alarme schließen die Fahrzeugansicht und öffnen wie bisher Sicherheit. Nach 60 Sekunden ohne Bedienung wird die Fahrzeugansicht geschlossen.
 
+## 3D-Röntgenansicht
+
+Das serienmäßige Fahrzeugbild lädt in derselben Fläche als 3D-Ansicht. Ziehen dreht das Modell. Ein Doppelklick oder Doppeltippen stellt die Seitenansicht wieder her. Beim Drehen werden die fest positionierten Markierungen am Fahrzeug ausgeblendet. Messwerte und die vorhandene Tesla-Fleet-Bedienung bleiben verfügbar. Bei fehlendem WebGL oder bei einem konfigurierten eigenen Bild wird die statische Darstellung verwendet.
+
+Die Geometrie wurde für die X-Ray-Darstellung und die Außenmaße von 2021 angepasst. Akku und Antrieb sind schematisch modelliert. [Tesla Model 3 (2018) von Ameer Studio](https://sketchfab.com/3d-models/tesla-2018-model-3-5ef9b845aaf44203b6d04e2c677e444f), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 ## Konfiguration
 
 Unter **82873.4 → Fahrzeug** stehen Freitextfelder für alle Entitäten. Bei genau einem Model 3 in Tesla Fleet erkennt HAUS-OPS die Entitäten anhand der HA-Gerätezuordnung und der stabilen Fleet-Registrierungsschlüssel. Deaktivierte Entitäten werden nicht verwendet. Bei mehreren Fahrzeugen ist die gewünschte HA-Geräte-ID einzutragen; eine zufällige Auswahl findet nicht statt.

@@ -47,9 +47,10 @@ export class VehiclePanel{
  demoData(){return {map:{},read:()=>undefined,online:true,initialized:true,stale:false,charging:true,status:'Lädt',battery:43,range:181,limit:80,inside:25.6,outside:21.5,target:21,seatLeft:2,seatRight:0,steering:0,climate:false,preconditioning:false,windows:false,front:false,rear:false,doors:false,frunk:false,trunk:false,port:true,locked:true,sentry:false,dashcam:true,present:false,tire:[2.9,2.9,2.8,2.8].map(value=>({value,warning:false})),power:11,voltage:400,current:16,energy:8.4,full:2+1/60,phases:'3 Ph',connected:true,odometer:13130,speed:0,gear:'P',location:'Zuhause',destination:'—',distance:NaN,arrivalBattery:NaN,software:'2026.14.6',update:false,vin:'···0001',last:Date.now(),...this.demoOverrides};}
  view(){this.load();const c=this.blueprint();if(!c)return `<svg class="vehicle-page" viewBox="0 0 1280 750"><text x="40" y="80" fill="#ffcc99" font-size="28">${this.error??'Fahrzeugdaten laden …'}</text></svg>`;
  const image=c.image.src.startsWith('/')?c.image.src:new URL('./'+c.image.src,import.meta.url).href;
+ const xray=c.image.src==='vehicle-model3.jpg'?new URL('./vehicle-xray/index.html?v=5',import.meta.url).href:null;
  const leaders=c.leaders.map((l,i)=>{const left=l.side==='left',origin=left?400:852,x=left?390:862;return `<g class="vehicle-leader" style="--lead-delay:${i*70}ms"><path d="M${origin} ${l.textY-5}H${l.bendX}V${l.y}H${l.x}"/><circle cx="${origin}" cy="${l.textY-5}" r="5" fill="${l.color}"/><circle cx="${l.x}" cy="${l.y}" r="3" fill="${l.color}" stroke="#000" stroke-width=".7"/><text x="${x}" y="${l.textY}" text-anchor="${left?'end':'start'}" font-size="16" fill="${l.color}">${esc(l.name)} · <tspan data-v="lead-${l.key}" fill="#ffcc99">—</tspan></text></g>`;}).join('');
  const tiles=[['Laden','charge','limit'],['Sicherheit','lock','sentry'],['Klappen','frunk','trunk'],['Klima','climate','seat'],['Fenster','windows','flash']];
- return `<svg class="vehicle-page vehicle-start" viewBox="0 0 1280 750" role="group" aria-label="Fahrzeug · Model 3 mit Tesla-Fleet-Zuständen und Steuerung">
+ return `<div class="vehicle-layout">${xray?`<iframe data-frame-activity class="vehicle-xray" src="${esc(xray)}" title="Model 3 in 3D · Ziehen zum Drehen, Doppeltippen für Seitenansicht"></iframe>`:''}<svg class="vehicle-page vehicle-start" viewBox="0 0 1280 750" role="group" aria-label="Fahrzeug · Model 3 mit Tesla-Fleet-Zuständen und Steuerung">
  <defs><clipPath id="vehicle-image-clip"><rect x="${c.image.x}" y="${c.image.y}" width="${c.image.width}" height="${c.image.height}"/></clipPath><linearGradient id="vehicle-scan"><stop stop-color="#99ccff" stop-opacity="0"/><stop offset=".5" stop-color="#99ccff" stop-opacity=".3"/><stop offset="1" stop-color="#99ccff" stop-opacity="0"/></linearGradient>${[['cabin','#99ccff'],['warm','#ff9966'],['yellow','#ffcc33']].map(([key,color])=>`<radialGradient id="vehicle-glow-${key}"><stop stop-color="${color}" stop-opacity=".8"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient>`).join('')}</defs>
  <circle cx="40" cy="38" r="20" fill="#cc99cc"/><text x="74" y="52" font-size="38" fill="#ff9966">Fahrzeug · ${esc(c.model??'Model 3')}</text><path class="vehicle-rail" d="M420 20H1242a18 18 0 0 1 0 36H420Z" fill="#cc99cc"/><text x="432" y="45" font-size="16" fill="#000">Tesla Fleet · Durchleuchtung</text>${field('metadata',1240,45,15,'#000','end')}
  <g class="vehicle-live"><path d="M235 70H34q-14 0-14 14v6h215Z" fill="#9999ff"/><text x="30" y="85" fill="#000" font-size="13">Energie · Akku</text>${field('battery',24,149,72,'#99ddbb')}${field('charging',26,173,16,'#ffaa00')}
@@ -71,11 +72,11 @@ export class VehiclePanel{
  <text x="1016" y="272" font-size="27" fill="#ff9966">Status</text>${['online','drive','speed','present','location','software'].map((key,i)=>field('status-'+key,1016,296+i*20,15)).join('')}<text x="1016" y="436" font-size="27" fill="#ff9966">Navigation</text>${['destination','distance','arrival'].map((key,i)=>field('nav-'+key,1016,460+i*20,15,'#cc99cc')).join('')}
  ${field('power-line',250,588,26,'#ffaa00')}${field('energy-line',530,588,26)}${field('full-line',760,588,26,'#99ddbb')}${field('electrical-line',950,588,24,'#99ccff')}</g>
  ${tiles.map(([name,a,b],i)=>{const x=20+i*249;return `<g class="vehicle-control-card"><path d="M${x+238} 600H${x+30}q-30 0-30 30v116h18V634q0-18 18-18h202Z" fill="#9999ff"/><text x="${x+30}" y="638" font-size="28" fill="#ffcc99">${name}</text>${[0,1,2].map(j=>field('tile'+i+'-'+j,x+30,659+j*18,13,'#cc99cc')).join('')}${control(a,x+30,710,103,a)}${control(b,x+137,710,104,b,true)}</g>`;}).join('')}
- </svg>`;
+ </svg></div>`;
  }
  update(root,footer){
   const svg=root.querySelector('.vehicle-page');if(!svg)return;
-  if(this.svg!==svg){this.cancelHold?.();this.svg=svg;this.updateSignature=undefined;}
+  if(this.svg!==svg){this.xrayResize?.disconnect();this.cancelHold?.();this.svg=svg;this.updateSignature=undefined;}
   const wake=footer?.querySelector('[data-action="vehicle-wake"]');
   const rail=footer?.querySelector('.rail');
   const c=this.blueprint();
@@ -117,7 +118,32 @@ export class VehiclePanel{
   for(const[action,label]of Object.entries(labels)){text('button-'+action,label);const n=svg.querySelector(`[data-action="vehicle-${action}"]`);if(n){const hold=this.needsHold(action,d);n.setAttribute('aria-label',label+(hold?' · 1,2 Sekunden halten':''));n.setAttribute('aria-disabled',String(!!this.busy||!this.plan(action,d)));n.classList.toggle('vehicle-needs-hold',hold);}}
   if(wake)wake.disabled=!!this.busy||!this.plan('wake',d);
   if(rail)rail.textContent=this.busy==='wake'?'Wecke Fahrzeug …':this.busy?'Befehl wird ausgeführt …':d.ambiguous?'Mehrere Fahrzeuge · in Einstellungen zuordnen':!Object.keys(d.map).length&&!this.panel.demo?'Tesla-Fleet-Entitäten in Einstellungen zuordnen':!d.initialized?'Noch keine Fahrzeugmesswerte · Aufwecken manuell':(d.stale?'Stand ':'Letzte Aktualisierung ')+time+' · '+(d.online===true?'Fahrzeug wach':d.online===false?'Fahrzeug schläft':'Fahrzeugstatus unbekannt');
-  if(!svg.dataset.bound){svg.dataset.bound='true';this.bind(svg);}
+  if(!svg.dataset.bound){
+   svg.dataset.bound='true';
+   this.bind(svg);
+   const frame=svg.parentElement.querySelector('.vehicle-xray');
+   if(frame){
+    const resize=()=>{
+     const {width,height}=svg.viewBox.baseVal;
+     const scale=Math.min(svg.clientWidth/width,svg.clientHeight/height);
+     Object.assign(frame.style,{
+      left:((svg.clientWidth-width*scale)/2+c.image.x*scale)+'px',
+      top:((svg.clientHeight-height*scale)/2+c.image.y*scale)+'px',
+      width:c.image.width*scale+'px',
+      height:c.image.height*scale+'px',
+     });
+    };
+    this.xrayResize=new ResizeObserver(resize);
+    this.xrayResize.observe(svg);
+    resize();
+    frame.addEventListener('vehicle-view-change',event=>{
+     svg.classList.toggle('vehicle-rotated',event.detail.rotated);
+    });
+    frame.addEventListener('vehicle-view-ready',event=>{
+     svg.classList.toggle('vehicle-xray-ready',event.detail.ready);
+    });
+   }
+  }
  }
  needsHold(action,d=this.current){return action==='lock'&&d?.locked!==false||action==='frunk'&&d?.frunk!==true||action==='trunk'&&d?.trunk!==true;}
  plan(action,d=this.current){
@@ -172,6 +198,7 @@ export class VehiclePanel{
  }
  demoAction(action){const d=this.demoData();this.demoOverrides??={};const changes={charge:{charging:!d.charging,status:d.charging?'Gestoppt':'Lädt'},limit:{limit:d.limit>=100?50:Math.min(100,d.limit+10)},lock:{locked:!d.locked},sentry:{sentry:!d.sentry},frunk:{frunk:!d.frunk},trunk:{trunk:!d.trunk},climate:{climate:!d.climate},seat:{seatLeft:(d.seatLeft+1)%4},windows:{windows:!d.windows,front:!d.windows,rear:!d.windows},wake:{online:true,stale:false}};Object.assign(this.demoOverrides,changes[action]??{});}
  close(){
+  this.xrayResize?.disconnect();
   this.token++;
   this.cancelHold?.();
   this.bindingsAbort?.abort();

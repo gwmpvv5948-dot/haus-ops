@@ -1,5 +1,5 @@
 import {AirQualityPanel,airQualityPageIndex,airRoomFields,matchesAirRoomField} from './air-quality-panel.js?v=1.6.89';
-import {VehiclePanel,vehicleFields,vehiclePageIndex} from './vehicle-panel.js?v=1.6.63&r=3';
+import {VehiclePanel,vehicleFields,vehiclePageIndex} from './vehicle-panel.js?v=1.6.63&r=8';
 import {validateVehicleBlueprint} from './vehicle-model.js?v=1.6.63&r=2';
 import {VentilationPanel,ventilationFields,ventilationCharacteristics,validateVentilationCharacteristics} from './ventilation-panel.js?v=1.6.82';
 import { HouseSection, housePageIndex } from './house-section.js?v=1.6.63&r=22';
@@ -11,7 +11,7 @@ import {loadPV,pvView} from './pv-panel.js?v=1.6.63&r=alarm-nav';
 import { LightPanel } from './light-panel.js?v=1.6.84';
 import { CircuitsPanel } from './circuits-panel.js?v=1.6.63';
 import { OverviewPanel, overviewFields } from './overview-panel.js?v=1.6.63&r=alarm-nav';
-import { MusicPanel, musicFields } from './music-panel.js?v=1.6.63';
+import { MusicPanel, musicFields } from './music-panel.js?v=1.6.63&r=2';
 import { WaterPanel, waterFields } from './water-panel.js?v=1.6.63';
 import { energyFields, energyView, pvSimulationActual } from './energy-panel.js?v=1.6.75';
 import { ClimatePanel, roomNames } from './climate-panel.js';
@@ -148,7 +148,7 @@ class HausOps extends HTMLElement {
         <link rel="stylesheet" href="${new URL('./haus-ops.css?v=1.6.63&r=licht-raeume-1.6.84', import.meta.url)}">
         <link rel="stylesheet" href="${new URL('./house-section.css?v=1.6.63&r=20', import.meta.url)}">
         <link rel="stylesheet" href="${new URL('./ventilation-panel.css?v=1.6.63&r=3', import.meta.url)}">
-        <link rel="stylesheet" href="${new URL('./vehicle-panel.css?v=1.6.63&r=6', import.meta.url)}">
+        <link rel="stylesheet" href="${new URL('./vehicle-panel.css?v=1.6.63&r=9', import.meta.url)}">
         <link rel="stylesheet" href="${new URL('./air-quality-panel.css?v=2', import.meta.url)}">
         <div class="stage"><div class="frame">
           <div class="brand">LCARS 77</div>

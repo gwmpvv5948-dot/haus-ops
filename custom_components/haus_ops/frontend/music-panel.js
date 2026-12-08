@@ -68,7 +68,7 @@ export class MusicPanel {
     }
     return [...sonos].filter(id=>id.startsWith('media_player.')).sort().map(id=>({
       id,name:this.panel.state(id)?.attributes?.friendly_name ?? id,
-    }));
+    })).sort((a,b)=>Number(!available(this.panel.state(a.id)))-Number(!available(this.panel.state(b.id))));
   }
 
   leaderId(player, fallback) { return groupMembers(player)[0] || fallback; }
@@ -167,10 +167,10 @@ export class MusicPanel {
           }).join('')}</div>
           ${band('Lautstärke','--blue')}
           <div class="music-volume ${muted?'muted':''}">
-            <button data-action="music-step:-5" aria-label="Leiser" ${volumeReady?'':'disabled'}>−</button>
+            <button data-action="music-step:-2" aria-label="Leiser" ${volumeReady?'':'disabled'}>−</button>
             <div class="music-volume-segments">${Array.from({length:20},(_,i)=>`<button data-action="music-volume:${(i+1)*5}" aria-label="${(i+1)*5} Prozent" ${volumeReady?'':'disabled'} class="${volume>i*5?'active':''}" style="--segment-height:${30+i*70/19}%"><i></i></button>`).join('')}</div>
             <strong>${muted || !available(player)?'—':volume+'%'}</strong>
-            <button data-action="music-step:5" aria-label="Lauter" ${volumeReady?'':'disabled'}>+</button>
+            <button data-action="music-step:2" aria-label="Lauter" ${volumeReady?'':'disabled'}>+</button>
             <button data-action="music-mute" aria-pressed="${Boolean(muted)}" ${supported(player,8)?'':'disabled'}>Mute</button>
           </div>
           ${band('Favoriten','--sand')}

@@ -19,3 +19,14 @@
 
 .frame > footer [data-vehicle-footer] {height:var(--footer-rail-height);padding:0 14px;font-size:12px;line-height:var(--footer-rail-height);white-space:nowrap;background:var(--purple)}
 .frame > footer [data-vehicle-footer]:disabled {opacity:1;color:#332952}
+
+.vehicle-page .vehicle-leader,.vehicle-page [data-vehicle-port],.vehicle-page [data-vehicle-handles],.vehicle-page [data-vehicle-sentry]{pointer-events:none}
+.vehicle-rotated .vehicle-effects,.vehicle-rotated .vehicle-leader path,.vehicle-rotated .vehicle-leader circle:last-of-type,
+.vehicle-rotated [data-vehicle-port],.vehicle-rotated [data-vehicle-handles],.vehicle-rotated [data-vehicle-sentry],
+.vehicle-rotated .vehicle-cable,.vehicle-rotated .vehicle-charge-flow,.vehicle-rotated .vehicle-battery-flow{display:none}
+
+.vehicle-layout{position:relative;min-width:0;min-height:0;width:100%;height:100%;overflow:hidden;background:#000}
+.vehicle-layout>.vehicle-page{position:relative;background:transparent;pointer-events:none}
+.vehicle-layout .vehicle-button{pointer-events:auto}
+.vehicle-xray{position:absolute;display:block;border:0;width:0;height:0}
+.vehicle-xray-ready .vehicle-image,.vehicle-xray-ready .vehicle-scan{visibility:hidden}
