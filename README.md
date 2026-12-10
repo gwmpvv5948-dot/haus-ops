@@ -1,10 +1,12 @@
 # HAUS-OPS · LCARS-Wanddisplay
 
+<img src="custom_components/haus_ops/brand/icon.png" alt="HAUS-OPS-Icon" width="96" height="96">
+
 Home-Assistant-Panel für ein Wanddisplay im Querformat (1900 × 1200) mit Übersicht, Sicherheit, Lüftung, Rollos und Klima. Antonio und die zugehörige Schriftlizenz sind im Paket enthalten.
 
-## Installation über HACS
+## Installation über Home Assistant Marketplace oder HACS
 
-1. In Home Assistant unter **HACS → ⋮ → Benutzerdefinierte Repositories** das Repository `https://github.com/gwmpvv5948-dot/haus-ops` als **Integration** hinzufügen. Anschließend **HAUS-OPS** herunterladen oder aktualisieren.
+1. Ab Home Assistant 2026.11 unter **Einstellungen → Marketplace → Aus Link hinzufügen** das Repository `https://github.com/gwmpvv5948-dot/haus-ops` als **Integration** hinzufügen. Bei älteren Versionen führt der Weg über **HACS → ⋮ → Benutzerdefinierte Repositories**. Anschließend **HAUS-OPS** installieren oder aktualisieren.
 2. Falls der bisherige HAUS-OPS-Eintrag unter `panel_custom:` eingerichtet ist, diesen Eintrag entfernen, damit `/haus-ops` nur einmal registriert wird.
 3. In der `configuration.yaml` einmal `haus_ops: {}` ergänzen. Eine vorhandene `haus_ops:`-Konfiguration kann beibehalten werden.
 4. Die Home-Assistant-Konfiguration prüfen und Home Assistant neu starten. **HAUS-OPS** erscheint mit dem Enterprise-Symbol in der Seitenleiste. Die URL für den Raspberry bleibt `/haus-ops`.
