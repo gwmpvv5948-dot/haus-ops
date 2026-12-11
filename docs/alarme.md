@@ -25,7 +25,7 @@ alert:
 
 Trage danach als Administrator unter **82873.4 → Gelbe Warnungen** jede Alert-ID in eine eigene Zeile ein, etwa `alert.fenster_gelb`, und speichere mit **OK**.
 
-- `on` erscheint als **Neu**. Der Rahmen pulsiert gelb. Bei aktiven Dashboard-Tönen wird der gelbe Ton alle 60 Sekunden wiederholt.
+- `on` erscheint als **Neu**. Der Rahmen pulsiert gelb. Bei aktiven Dashboard-Tönen wird der gelbe Ton standardmäßig alle 60 Sekunden wiederholt. Unter **Einstellungen → Display → Gelber Alarmton · Wiederholung in Sekunden** lässt sich das Intervall pro Browser ändern.
 - Halte **Quittieren** 1,2 Sekunden. HAUS-OPS ruft `alert.turn_off` auf. Der Alert bleibt mit Zustand `off` als **Quittiert** sichtbar, bis die Ursache entfällt.
 - **Stumm 30 min** pausiert die ausgewählte Warnung lokal in diesem Dashboard. Wenn andere neue Warnungen aktiv sind, bleibt der gelbe Rahmen aktiv.
 - Sobald der überwachte Helfer ausgeschaltet ist, wechselt der Alert auf `idle` und verschwindet aus der Liste.

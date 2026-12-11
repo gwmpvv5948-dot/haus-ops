@@ -89,6 +89,9 @@ const soundSlots = [
 const validSoundName = value => /^[^/\\?#]+\.(mp3|wav|ogg|m4a)$/i.test(value);
 const dashboardVolumePreference = 'haus-ops.dashboard-volume';
 const touchSoundPreference = 'haus-ops.touch-sounds';
+const yellowAlarmIntervalPreference = 'haus-ops.yellow-alarm-interval-seconds';
+const defaultYellowAlarmInterval = 60;
+const maxYellowAlarmInterval = 86400;
 const levels = ['Aus', 'Low', '1', '2', 'Max'];
 const accessChangeTime = new Intl.DateTimeFormat('de-DE', {
   day:'2-digit', month:'2-digit', year:'2-digit',
@@ -1284,6 +1287,14 @@ class HausOps extends HTMLElement {
     catch { return true; }
   }
 
+  get yellowAlarmIntervalSeconds() {
+    try {
+      const seconds = Number(localStorage.getItem(yellowAlarmIntervalPreference));
+      if (Number.isInteger(seconds) && seconds >= 1 && seconds <= maxYellowAlarmInterval) return seconds;
+    } catch {}
+    return defaultYellowAlarmInterval;
+  }
+
   soundUrl(kind) {
     const filename = this.config?.sounds?.[kind] || soundSlots.find(([key]) => key === kind)?.[2];
     if (kind === 'beep1' && ['beep1.mp3','computerbeep_1.mp3'].includes(filename)) {
@@ -1320,9 +1331,13 @@ class HausOps extends HTMLElement {
     const kind = level === 'rot' && acknowledged ? undefined : {rot:'red', gelb:'yellow'}[level];
     const url = kind && this.soundUrl(kind);
     const next = url && this.touchSoundsEnabled ? url : '';
-    const interval = level === 'rot' ? 30000 : 60000;
+    const interval = level === 'rot' ? 30000 : this.yellowAlarmIntervalSeconds * 1000;
     const now = Date.now();
     if (this.alarmSoundUrl === next && this.alarmSoundLevel === level) {
+      if (next && this.alarmSoundInterval !== interval) {
+        this.nextAlarmSoundAt += interval - this.alarmSoundInterval;
+        this.alarmSoundInterval = interval;
+      }
       if (next && !this.pendingAlarmSound && now >= this.nextAlarmSoundAt && this.alarmAudio.paused) {
         this.pendingAlarmSound = true;
         this.playPendingAlarm();
@@ -1757,6 +1772,9 @@ class HausOpsSettings {
         <label>Dashboard-Lautstärke <output for="dashboard-volume">${panel.dashboardVolume} %</output>
           <input id="dashboard-volume" type="range" name="dashboard-volume" min="0" max="100" value="${panel.dashboardVolume}">
         </label>
+        <label>Gelber Alarmton · Wiederholung in Sekunden
+          <input type="number" name="yellow-alarm-interval" min="1" max="${maxYellowAlarmInterval}" step="1" required value="${panel.yellowAlarmIntervalSeconds}">
+        </label>
         <label>SSH-Aktion für die Display-Helligkeit
           <input name="display-brightness-action" value="${escape(config.display_brightness_action)}" placeholder="shell_command.walldisplay_helligkeit" spellcheck="false">
         </label>
@@ -2048,6 +2066,7 @@ class HausOpsSettings {
       await this.panel.ha.callWS({ type: 'frontend/set_system_data', key: settingsKey, value: next });
       try { localStorage.setItem(touchSoundPreference, data.has('touch-sounds') ? 'on' : 'off'); } catch {}
       try { localStorage.setItem(dashboardVolumePreference, data.get('dashboard-volume')); } catch {}
+      try { localStorage.setItem(yellowAlarmIntervalPreference, data.get('yellow-alarm-interval')); } catch {}
       this.panel.applyDashboardVolume();
       this.panel.savedConfig = next;
       this.panel.render();
