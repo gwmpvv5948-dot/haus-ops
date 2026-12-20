@@ -47,3 +47,11 @@ Für eine manuelle Installation `custom_components/haus_ops` nach `/config/custo
 [Alle gelben Alarme: Bedingungen, Einstellungen und Deaktivierung](docs/gelbe-alarme.md)
 
 Die Ansicht **Luftqualität** zeigt Schadstoffwerte, Raumklima und Recorder-Verläufe. Die Sensorzuordnung ist in der [Dokumentation zur Luftqualität](docs/LUFTQUALITAET.md) beschrieben.
+
+## Party-Modus
+
+Beide Panels verwenden den Auswahlhelfer **Home-Status** mit der ID `input_select.home_status` und den Optionen Zuhause, Schlafen, Unterwegs, Urlaub und Party. Bei einem vorhandenen Helfer genügt es, Party hinzuzufügen.
+
+**Achtung** – Party pausiert auch rote Alarme. Hüttchen blendet gelbe und rote Hinweise sowie die Morgen- und Nachtkarten aus. HAUS-OPS pausiert Alarmanzeigen, Alarmtöne und die eigenen Alarm-Pushs. Sensoren und unabhängige Automationen laufen weiter. Der Modus quittiert keine Alarme. Nach dem Wechsel in einen anderen Status können noch aktive Alarme wieder erscheinen.
+
+Optional beendet die [Morgenautomation](docs/party.yaml) Party unabhängig von den Rollos um 10 Uhr, am Wochenende um 11 Uhr. Sie setzt nur den Status auf Zuhause. Bei einer bestehenden Automation ist kein weiterer Import nötig.

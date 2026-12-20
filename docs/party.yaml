@@ -1,0 +1,22 @@
+# In einer neuen Home-Assistant-Automation im YAML-Modus einfügen.
+alias: Home-Status – Party morgens beenden
+triggers:
+  - trigger: time
+    at: "10:00:00"
+    id: werktag
+  - trigger: time
+    at: "11:00:00"
+    id: wochenende
+conditions:
+  - condition: state
+    entity_id: input_select.home_status
+    state: Party
+  - condition: template
+    value_template: "{{ trigger.id == ('werktag' if now().weekday() < 5 else 'wochenende') }}"
+actions:
+  - action: input_select.select_option
+    target:
+      entity_id: input_select.home_status
+    data:
+      option: Zuhause
+mode: single

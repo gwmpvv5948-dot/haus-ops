@@ -65,6 +65,16 @@ class SenderTests(IsolatedAsyncioTestCase):
         sender = backend.AlarmNotifications(hass, {'yellow_alerts':['alert.test'], 'yellow':{'recipients':['mobile_app_iphone']}})
         return sender, hass
 
+    async def test_party_pause(self):
+        sender, hass = self.sender()
+        hass.states['input_select.home_status'] = SimpleNamespace(state='Party')
+        await sender.deliver()
+        hass.services.async_call.assert_not_awaited()
+        hass.states['input_select.home_status'].state = 'Zuhause'
+        await sender.deliver()
+        self.assertEqual(hass.services.async_call.await_count, 1)
+        self.assertEqual(hass.states['alert.test'].state, 'on')
+
     async def test_one_delivery_and_dedup(self):
         sender,hass=self.sender()
         await sender.deliver()

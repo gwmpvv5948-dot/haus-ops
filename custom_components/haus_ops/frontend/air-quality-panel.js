@@ -37,7 +37,9 @@ const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp
 const numeric = value => value != null && String(value).trim() && Number.isFinite(Number(value)) ? Number(value) : null;
 function readingIndex(key,value,thresholds) {
   if (key==='humidity') return value>100 ? null : airIndex(value,bathroomHumidityLimits);
-  return airIndex(value,thresholds[key]);
+  const index=airIndex(value,thresholds[key]);
+  // CO₂ is critical at the limit itself. Other metrics keep their exclusive threshold.
+  return key==='co2' && index!=null && value>=thresholds[key][4] ? Math.max(201,index) : index;
 }
 const stage = value => Math.min(4,Math.max(0,Math.ceil(value / 50) - 1));
 const color = value => value == null ? '#333039' : colors[stage(value)];
@@ -101,7 +103,7 @@ function temperature(state) {
   return unit(state)==='°f' ? (value-32)*5/9 : unit(state)==='k' ? value-273.15 : value;
 }
 
-const configUrl = new URL('./air-quality-config.json?v=1.6.88',import.meta.url);
+const configUrl = new URL('./air-quality-config.json?v=1.6.93',import.meta.url);
 const txt = (x,y,label,size=16,fill=peach,anchor='start') =>
   `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" text-anchor="${anchor}">${escape(label).replace(/(?:µg|g)\/m³/g,unit=>`<tspan class="air-unit">${unit}</tspan>`)}</text>`;
 const rect = (x,y,w,h,fill,rx=0,attrs='') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" rx="${rx}" ${attrs}/>`;
@@ -129,7 +131,7 @@ function ring(value, lead, demo) {
 }
 
 function particleRow(key,y,source,limits,range) {
-  const metric=metrics[key], value=source?.value, index=airIndex(value,limits);
+  const metric=metrics[key], value=source?.value, index=readingIndex(key,value,{[key]:limits});
   const start=378, width=329, end=start+width, marker=start+width*index/250;
   const rangeStart=range && start+width*airIndex(range[0],limits)/250;
   const rangeEnd=range && start+width*airIndex(range[1],limits)/250;

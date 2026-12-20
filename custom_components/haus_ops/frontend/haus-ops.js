@@ -1,4 +1,4 @@
-import {AirQualityPanel,airQualityPageIndex,airRoomFields,matchesAirRoomField} from './air-quality-panel.js?v=1.6.89';
+import {AirQualityPanel,airQualityPageIndex,airRoomFields,matchesAirRoomField} from './air-quality-panel.js?v=1.6.93';
 import {VehiclePanel,vehicleFields,vehiclePageIndex} from './vehicle-panel.js?v=1.6.63&r=8';
 import {validateVehicleBlueprint} from './vehicle-model.js?v=1.6.63&r=2';
 import {VentilationPanel,ventilationFields,ventilationCharacteristics,validateVentilationCharacteristics} from './ventilation-panel.js?v=1.6.82';
@@ -90,7 +90,7 @@ const validSoundName = value => /^[^/\\?#]+\.(mp3|wav|ogg|m4a)$/i.test(value);
 const dashboardVolumePreference = 'haus-ops.dashboard-volume';
 const touchSoundPreference = 'haus-ops.touch-sounds';
 const yellowAlarmIntervalPreference = 'haus-ops.yellow-alarm-interval-seconds';
-const defaultYellowAlarmInterval = 60;
+const minYellowAlarmInterval = 120;
 const maxYellowAlarmInterval = 86400;
 const levels = ['Aus', 'Low', '1', '2', 'Max'];
 const accessChangeTime = new Intl.DateTimeFormat('de-DE', {
@@ -297,9 +297,16 @@ class HausOps extends HTMLElement {
     this.clock = setInterval(() => { this.tick(); this.render(); }, 1000);
   }
 
+  partyActive() { return this.state('input_select.home_status')?.state === 'Party'; }
+
   yellowWarnings() {
+    if (this.partyActive()) return [];
     this.yellowMuted ??= new Map();
-    const warnings = (this.config?.yellow_alerts ?? []).flatMap(id => {
+    const centralAir = 'alert.haus_ops_luftqualitaet_gelb';
+    const shared = ['on','off','idle'].includes(this.state(centralAir)?.state);
+    const ids = new Set(this.config?.yellow_alerts ?? []);
+    if (shared) ids.add(centralAir);
+    const warnings = [...ids].flatMap(id => {
       const state = this.state(id);
       if (!['on','off'].includes(state?.state)) {
         this.yellowMuted.delete(id);
@@ -315,7 +322,7 @@ class HausOps extends HTMLElement {
       const name = [...missingDetails,title].join(' · ');
       return [{id,name,since:state.last_changed,status}];
     });
-    const name = this.airQuality.criticalWarning();
+    const name = shared ? null : this.airQuality.criticalWarning();
     if (!name) {
       this.airQualityWarning = undefined;
       this.yellowMuted.delete(airQualityWarningId);
@@ -743,7 +750,9 @@ class HausOps extends HTMLElement {
   render() {
     const main = this.shadowRoot?.querySelector('main');
     if (!main) return;
-    const overviewAlarm = this.overview.alarm();
+    const overviewAlarm = this.partyActive()
+      ? {level:'normal', reasons:'', count:0, leak:false, acknowledged:false}
+      : this.overview.alarm();
     const warnings = this.yellowWarnings();
     const newWarnings = warnings.filter(item=>item.status==='neu');
     const warningActive = newWarnings.length > 0;
@@ -1290,9 +1299,11 @@ class HausOps extends HTMLElement {
   get yellowAlarmIntervalSeconds() {
     try {
       const seconds = Number(localStorage.getItem(yellowAlarmIntervalPreference));
-      if (Number.isInteger(seconds) && seconds >= 1 && seconds <= maxYellowAlarmInterval) return seconds;
+      if (Number.isInteger(seconds) && seconds >= 1 && seconds <= maxYellowAlarmInterval) {
+        return Math.max(minYellowAlarmInterval, seconds);
+      }
     } catch {}
-    return defaultYellowAlarmInterval;
+    return minYellowAlarmInterval;
   }
 
   soundUrl(kind) {
@@ -1353,6 +1364,13 @@ class HausOps extends HTMLElement {
     this.alarmAudio ??= new Audio();
     this.alarmAudio.volume = this.dashboardVolume / 100;
     this.alarmAudio.src = next;
+    if (level === 'gelb' && this.lastYellowAlarmSoundAt !== undefined) {
+      this.nextAlarmSoundAt = this.lastYellowAlarmSoundAt + interval;
+      if (now < this.nextAlarmSoundAt) {
+        this.pendingAlarmSound = false;
+        return;
+      }
+    }
     this.playPendingAlarm();
   }
 
@@ -1366,10 +1384,16 @@ class HausOps extends HTMLElement {
     const url = this.alarmSoundUrl;
     const level = this.alarmSoundLevel;
     this.pendingAlarmSound = false;
-    this.nextAlarmSoundAt = Date.now() + this.alarmSoundInterval;
+    const now = Date.now();
+    this.nextAlarmSoundAt = now + this.alarmSoundInterval;
+    const previousYellowAlarmSoundAt = this.lastYellowAlarmSoundAt;
+    if (level === 'gelb') this.lastYellowAlarmSoundAt = now;
     this.alarmAudio.currentTime = 0;
     this.lastBeep?.pause();
     this.alarmAudio.play().catch(error => {
+      if (level === 'gelb' && this.lastYellowAlarmSoundAt === now) {
+        this.lastYellowAlarmSoundAt = previousYellowAlarmSoundAt;
+      }
       if (this.alarmSoundUrl === url && this.alarmSoundLevel === level && error.name === 'NotAllowedError') {
         this.pendingAlarmSound = true;
       }
@@ -1773,7 +1797,7 @@ class HausOpsSettings {
           <input id="dashboard-volume" type="range" name="dashboard-volume" min="0" max="100" value="${panel.dashboardVolume}">
         </label>
         <label>Gelber Alarmton · Wiederholung in Sekunden
-          <input type="number" name="yellow-alarm-interval" min="1" max="${maxYellowAlarmInterval}" step="1" required value="${panel.yellowAlarmIntervalSeconds}">
+          <input type="number" name="yellow-alarm-interval" min="${minYellowAlarmInterval}" max="${maxYellowAlarmInterval}" step="1" required value="${panel.yellowAlarmIntervalSeconds}">
         </label>
         <label>SSH-Aktion für die Display-Helligkeit
           <input name="display-brightness-action" value="${escape(config.display_brightness_action)}" placeholder="shell_command.walldisplay_helligkeit" spellcheck="false">

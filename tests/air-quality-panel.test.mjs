@@ -18,7 +18,7 @@ test('particulate and CO₂ index use the configured breakpoints',()=>{
   assert.equal(airIndex(700,base.thresholds.co2),37.5);
   assert.equal(airIndex(1000,base.thresholds.co2),100);
   assert.equal(airIndex(104,base.thresholds.pm25),210);
-  assert.equal(airIndex(3000,base.thresholds.co2),250);
+  assert.equal(airIndex(3000,base.thresholds.co2),200);
 });
 
 test('temperature and humidity remain usable without a pollutant index',()=>{
@@ -122,16 +122,16 @@ test('saved room sensor overrides take precedence and clearing them restores YAM
 
 test('critical warning uses the aggregate, ignores the room filter and clears at 200',()=>{
   const id='sensor.living_co2';
-  const panel=fixture({[id]:entity(id,2100,'carbon_dioxide','ppm')});
+  const panel=fixture({[id]:entity(id,3000,'carbon_dioxide','ppm')});
   panel.panel.config={air_quality:{indoor:{co2:id}}};
   panel.selected='Küche';
-  assert.equal(panel.criticalWarning(),'Luftqualität kritisch · sensor.living_co2 · CO₂ 2.100 ppm');
+  assert.equal(panel.criticalWarning(),'Luftqualität kritisch · sensor.living_co2 · CO₂ 3.000 ppm');
   panel.panel.config.air_quality.roomSensors={'Wohn- & Esszimmer':{co2:id}};
-  assert.equal(panel.criticalWarning(),'Luftqualität kritisch · Wohn- & Esszimmer · CO₂ 2.100 ppm');
+  assert.equal(panel.criticalWarning(),'Luftqualität kritisch · Wohn- & Esszimmer · CO₂ 3.000 ppm');
   panel.panel.demo=true;
   assert.equal(panel.criticalWarning(),null);
   panel.panel.demo=false;
-  panel.panel.ha.states[id].state='2000';
+  panel.panel.ha.states[id].state='2999';
   assert.equal(panel.criticalWarning(),null);
   panel.panel.ha.states[id].state='unavailable';
   assert.equal(panel.criticalWarning(),null);

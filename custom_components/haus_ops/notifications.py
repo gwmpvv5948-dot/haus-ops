@@ -58,7 +58,7 @@ class AlarmNotifications:
     @callback
     def changed(self, event):
         entity_id = event.data.get("entity_id", "")
-        if entity_id.startswith("alert.") or entity_id in (self.config["red_sensor"], self.config["red_acknowledged"]):
+        if entity_id.startswith("alert.") or entity_id in ("input_select.home_status", self.config["red_sensor"], self.config["red_acknowledged"]):
             if self.hass.is_running:
                 self.schedule()
 
@@ -78,8 +78,14 @@ class AlarmNotifications:
             await self.store.async_save({"config": self.config, "sent": self.sent})
         self.schedule()
 
+    def party_active(self):
+        status = self.hass.states.get("input_select.home_status")
+        return status is not None and status.state == "Party"
+
     async def deliver(self):
         async with self.lock:
+            if self.party_active():
+                return  # Keep delivery history intact during the pause.
             alarms = active_alarms(self.hass.states, self.config)
             active_ids = {alarm["id"] for alarm in alarms}
             # Acknowledged alarms retain their delivery history to avoid duplicates.
@@ -92,6 +98,8 @@ class AlarmNotifications:
             for alarm in alarms:
                 options = self.config[alarm["level"]]
                 for recipient in dict.fromkeys(options["recipients"]):
+                    if self.party_active():
+                        return
                     key = alarm["id"] + "|" + recipient
                     now = time.time()
                     if not delivery_due(self.sent.get(key), alarm["cycle"], now, options["repeat_seconds"]):
