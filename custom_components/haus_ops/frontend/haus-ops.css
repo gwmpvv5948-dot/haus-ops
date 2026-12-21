@@ -1028,3 +1028,103 @@ main{grid-template-columns:minmax(0,1fr)}
 }
 
 .weather-page{display:block;border:0;width:100%;height:100%;background:#000}
+
+/* LCARS Übersicht */
+.frame[data-overview] header :is(.overview-data,.overview-rail){display:none}
+.dashboard{display:grid;grid-template:repeat(2,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:9px;min-height:0;user-select:none;--ink:#fff2dc;--muted:#ac9f90;--tile:#231f1c;--yellow:#fc3}
+.dashboard section{--accent:var(--peach);position:relative;isolation:isolate;background:var(--accent);border-radius:0 0 0 18px;padding:0 3px 14px 18px;gap:4px;min-height:0;overflow:hidden;color:var(--ink);font-size:12px;line-height:1.13}
+.dashboard section:before{content:"";position:absolute;inset:24px 0 7px 9px;border-radius:9px 0 0 9px;background:black;z-index:-1}
+.dashboard .dash-safety{--accent:var(--purple)}
+.dashboard .dash-vent{--accent:var(--pink)}
+.dashboard .dash-blinds{--accent:var(--blue)}
+.dashboard .dash-utilities{--accent:var(--sand)}
+.dashboard .dash-light-card{--accent:#99ddbb}
+.dashboard .ops-leak,.frame[data-alert=rot] .dash-safety{--accent:var(--red)}
+.frame[data-alert=gelb] .dash-safety{--accent:var(--yellow)}
+.dashboard button{padding:0;background:#302a26;color:inherit;border-radius:4px;min-width:0;white-space:nowrap}
+.dashboard small{font-size:10px;color:var(--muted)}
+.dash-heading,.dash-card-actions,.dash-timer,.summary-line,.contacts span,.dash-light-tile,.dash-water{display:flex;align-items:center;gap:4px}
+.dash-heading{flex:none;height:24px;color:black;font-size:15px;justify-content:space-between;margin-bottom:3px}
+.dash-heading button{background:none;height:100%}
+.dash-heading b{background:black;color:var(--accent);font-size:10px;border-radius:15px;padding:3px 8px;margin-right:2px}
+.dash-card-actions{margin-top:auto;flex:none;height:27px;align-items:stretch}
+.dash-card-actions>*{flex:1}
+.dash-card-actions button small,.dash-light-code{display:none}
+.dashboard section:not(.dash-vent) .dash-card-actions button:last-child,.dash-card-actions [aria-pressed=true],.dash-timer button{background:var(--accent);color:black}
+.dashboard .dash-off{background:var(--red);color:black}
+.summary-line b{color:var(--accent);font-size:19px}
+.summary-line small{margin-left:auto}
+.contacts,.dash-light-grid,.dash-supply{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;flex:1;min-height:0}
+.contacts{grid-template-rows:repeat(var(--rows),minmax(0,1fr));font-size:10px}
+.contacts span,.dashboard .dash-light-tile,.dash-card-actions div,.dash-supply div,.dashboard .dash-water,.dash-timer{background:var(--tile);border-radius:4px;padding:0 6px;justify-content:space-between}
+.contacts strong,.dashboard .note,.dash-light-tile strong,.dash-climate span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.contacts b{color:var(--accent)}
+.contacts .opened{background:var(--peach);color:black}
+.contacts .opened b{color:black}
+.contacts .missing,.contacts .missing b{color:var(--red)}
+.dashboard .note{flex:none}
+.dash-air{flex:1;display:flex;align-items:center;gap:12px;min-height:0}
+.dashboard .ops-fan{width:39%;max-height:100%;color:var(--accent)}
+.dash-vent-reading{display:grid;font-size:18px}
+.dash-vent-reading strong{color:var(--accent);font-size:31px}
+.dashboard .dash-timer{height:28px;padding-right:0;margin-bottom:4%;justify-content:start}
+.dash-timer strong{color:var(--muted)}
+.dash-timer button{margin-left:auto;width:36%;height:100%}
+.dashboard [data-card-page]{cursor:pointer}
+.dash-climate{flex:1;display:grid;grid-auto-rows:1fr;margin-bottom:3%}
+.dash-climate>div{display:grid;grid-template-columns:41% 32% 27%;align-items:center;border-bottom:1px solid var(--tile);font-size:11px}
+.dash-climate strong{text-align:right;font-size:15px;color:var(--reading)}
+.dash-bars{display:flex;gap:2px;height:7px}
+.dash-bars i{flex:1;background:#302a26;border-radius:1px}
+.dash-bars .filled{background:var(--reading)}
+.dash-card-actions div{display:grid;align-content:center;color:var(--accent);font-size:14px}
+.dash-card-actions div:first-child{color:var(--blue)}
+.dash-card-actions div small{font-size:8px}
+.dashboard .ops-blind-windows{margin-bottom:6%}
+.dashboard .dash-blind-position{grid-template-rows:auto minmax(0,1fr) auto;text-align:center;color:var(--blue)}
+.dashboard .ops-blind-windows b{font-size:17px}
+.dash-blind-frame{position:relative;width:85%;margin:auto;height:100%;overflow:hidden;border:2px solid currentColor;border-radius:5px;background:linear-gradient(90deg,#101b26 49%,#293846 49% 52%,#101b26 52%)}
+.dash-blind-frame i{display:block;background:repeating-linear-gradient(#83add6 0 5px,#5882ac 5px 6px)}
+.dash-blind-frame input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;touch-action:none;cursor:ns-resize}
+.dashboard .ops-blind-windows button{grid-template-rows:auto auto;background:none}
+.dashboard .ops-blind-windows strong{color:var(--ink);font-size:13px}
+.dash-supply div,.dashboard .dash-water{border-left:4px solid var(--source,var(--blue));display:grid;align-content:center;font-size:20px}
+.dash-supply small{color:var(--source)}
+.dashboard .dash-water{grid-template-columns:auto 1fr;height:19%;margin-bottom:5%;gap:7px;text-align:left;color:var(--blue);font-size:10px;position:relative}
+.dash-water strong{display:block;color:var(--ink);font-size:20px}
+.dash-water-average{text-align:right}
+.dash-water i{display:block;height:6px;margin:6px 0;background:linear-gradient(to right,var(--blue) var(--water-share),#302a26 var(--water-share));border-radius:5px;position:relative}
+.dash-water i:after{content:"";position:absolute;left:var(--avg);inset-block:-3px;width:2px;background:var(--ink)}
+.dash-water>b{position:absolute;bottom:0;right:4px;background:var(--tile)}
+.dashboard .dash-water.bad{color:var(--red);border-color:currentColor}
+.dash-light-grid{grid-template-rows:repeat(3,minmax(0,1fr));flex:none;height:51%}
+.dashboard .dash-light-tile{background:linear-gradient(to right,var(--accent) var(--fill),var(--tile) var(--fill));color:var(--muted);touch-action:none;font-size:11px}
+.dash-light-tile strong{order:-1}
+.dash-light-tile small{flex:none;color:inherit}
+.dash-light-tile[aria-pressed=true]{color:var(--ink)}
+.dash-light-tile[aria-pressed=true] small{color:var(--accent)}
+.dash-light-tile[data-bright=true],.dash-light-tile[data-bright=true] small{color:black}
+:host([data-wide-display]) .dashboard{gap:11px}
+:host([data-wide-display]) .dashboard section{font-size:14px;padding-left:20px;padding-bottom:16px}
+:host([data-wide-display]) .dashboard section:before{top:28px}
+:host([data-wide-display]) .dash-heading{height:28px;font-size:17px}
+:host([data-wide-display]) .dash-card-actions{height:32px}
+:host([data-wide-display]) .dashboard :is(.contacts,.dash-climate>div,.dash-light-tile){font-size:12px}
+:host([data-wide-display]) .dashboard :is(.summary-line b,.dash-supply strong,.dash-water strong){font-size:22px}
+:host([data-wide-display]) .dash-vent-reading strong{font-size:40px}
+.frame[data-overview] main{margin-block:-28px -24px}
+.dashboard .dash-climate{min-height:0;grid-auto-rows:minmax(0,1fr)}
+.dashboard .dash-supply{grid-template-rows:repeat(2,minmax(0,1fr))}
+.dashboard .dash-light-tile strong,.dashboard .dash-light-tile small{color:white;mix-blend-mode:difference}
+.dashboard .dash-light-tile[aria-pressed=false] :is(strong,small){color:var(--muted);mix-blend-mode:normal}
+:host(:not([data-wide-display])) .dashboard section{gap:3px}
+:host(:not([data-wide-display])) .dashboard .dash-supply div{font-size:17px}
+:host(:not([data-wide-display])) .dashboard .dash-climate strong{font-size:13px}
+:host(:not([data-wide-display])) .dashboard .dash-card-actions{font-size:11px}
+.frame[data-overview] header>time,.frame[data-overview] footer .rail{font-size:12px;line-height:13px}
+.frame[data-overview] header>time{padding-inline:15px}
+.dash-climate>div:has(.warn){grid-template-columns:52% 21% 27%}
+.dashboard .dash-climate .warn{color:var(--yellow);font-size:9px}
+:host([data-wide-display]) .dashboard .dash-climate strong{font-size:18px}
+:host([data-wide-display]) .dashboard .dash-light-tile{font-size:14px}
+:host([data-wide-display]) .dashboard .dash-light-tile small{font-size:12px}

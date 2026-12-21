@@ -10,7 +10,7 @@ import { nightDisplayOff } from './display-night.js?v=1.6.63&r=3';
 import {loadPV,pvView} from './pv-panel.js?v=1.6.63&r=alarm-nav';
 import { LightPanel } from './light-panel.js?v=1.6.84';
 import { CircuitsPanel } from './circuits-panel.js?v=1.6.63';
-import { OverviewPanel, overviewFields } from './overview-panel.js?v=1.6.63&r=alarm-nav';
+import { OverviewPanel, overviewFields } from './overview-panel.js?v=1.6.94';
 import { MusicPanel, musicFields } from './music-panel.js?v=1.6.63&r=2';
 import { WaterPanel, waterFields } from './water-panel.js?v=1.6.63';
 import { energyFields, energyView, pvSimulationActual } from './energy-panel.js?v=1.6.75';
@@ -148,7 +148,7 @@ class HausOps extends HTMLElement {
       if (this.demo && this.getAttribute('demo-page') === 'luftqualitaet') this.page = airQualityPageIndex;
       this.attachShadow({ mode: 'open' });
       this.shadowRoot.innerHTML = `
-        <link rel="stylesheet" href="${new URL('./haus-ops.css?v=1.6.63&r=licht-raeume-1.6.84', import.meta.url)}">
+        <link rel="stylesheet" href="${new URL('./haus-ops.css?v=1.6.94', import.meta.url)}">
         <link rel="stylesheet" href="${new URL('./house-section.css?v=1.6.63&r=20', import.meta.url)}">
         <link rel="stylesheet" href="${new URL('./ventilation-panel.css?v=1.6.63&r=3', import.meta.url)}">
         <link rel="stylesheet" href="${new URL('./vehicle-panel.css?v=1.6.63&r=9', import.meta.url)}">
@@ -963,7 +963,7 @@ class HausOps extends HTMLElement {
     footer.dataset.musicTone = music?.tone ?? '';
     if (this.page === 0) footer.textContent = alert !== 'normal'
       ? overviewAlarm.reasons || alarm
-      : `Übersicht · ${this.overview.favoriteLights().filter(light=>light.on).length} Lichter an · Lüftung ${levels[level] ?? '—'} · Kein Alarm`;
+      : this.overview.footer;
     if (music) footer.textContent = music.status;
     if (water) footer.textContent = water.status;
     if (energy) footer.textContent = energy.status;
@@ -1020,10 +1020,8 @@ class HausOps extends HTMLElement {
       if (musicRoomScroll !== undefined && main.querySelector('.music-room-list')) main.querySelector('.music-room-list').scrollTop = musicRoomScroll;
       const nextRotor = rotor && main.querySelector('.ops-fan');
       if (nextRotor) {
-        rotor.querySelector('text').textContent = nextRotor.querySelector('text').textContent;
-        rotor.querySelectorAll('[data-fan-segment]').forEach((segment,index)=>{
-          segment.setAttribute('stroke',nextRotor.querySelectorAll('[data-fan-segment]')[index].getAttribute('stroke'));
-        });
+        rotor.querySelector('[data-progress]').setAttribute('stroke-dasharray',
+          nextRotor.querySelector('[data-progress]').getAttribute('stroke-dasharray'));
         nextRotor.replaceWith(rotor);
       }
       if (lightView) {
@@ -1106,7 +1104,6 @@ class HausOps extends HTMLElement {
     const fan = main.querySelector('.ops-fan');
     if (this.page !== 0 || !fan || !this.rotorTarget || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const rotor = fan.querySelector('.ops-rotor');
-    const marker = fan.querySelector('.ops-fan-marker');
     let previous = performance.now();
     let angle = this.rotorAngle ?? 0;
     let velocity = 0;
@@ -1121,13 +1118,10 @@ class HausOps extends HTMLElement {
       angle = (angle + velocity*dt)%360;
       this.rotorAngle = angle;
       if (this.rotorTarget === 0 && velocity < .1) {
-        marker.setAttribute('visibility','hidden');
         this.rotorFrame = undefined;
         return;
       }
       rotor.setAttribute('transform',`rotate(${angle} 60 60)`);
-      marker.setAttribute('visibility','visible');
-      marker.setAttribute('transform',`rotate(${Math.round(angle/15)*15} 60 60)`);
       this.rotorFrame = requestAnimationFrame(spin);
     };
     this.rotorFrame = requestAnimationFrame(spin);
